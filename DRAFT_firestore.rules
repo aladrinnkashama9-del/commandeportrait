@@ -1,0 +1,407 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email.lower() == 'aladrinnkashama9@gmail.com' &&
+          request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation helpers
+    function isValidContacts(data) {
+      return data.keys().hasAll(['numero', 'email', 'groupePlateforme', 'serverUpdatedAt']) &&
+        data.keys().hasOnly([
+          'numero', 'email', 'siteInternet', 'groupeLien',
+          'groupePlateforme', 'chaineWhatsapp', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.numero is string && data.numero.size() >= 4 && data.numero.size() <= 40 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.groupePlateforme in ['WhatsApp', 'Telegram'] &&
+        (!('siteInternet' in data) || (data.siteInternet is string && data.siteInternet.size() <= 300)) &&
+        (!('groupeLien' in data) || (data.groupeLien is string && data.groupeLien.size() <= 300)) &&
+        (!('chaineWhatsapp' in data) || (data.chaineWhatsapp is string && data.chaineWhatsapp.size() <= 300)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 60)) &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidPricing(data) {
+      return data.keys().hasAll(['dimensions', 'frames', 'customBaseUsd', 'customPerM2Usd', 'serverUpdatedAt']) &&
+        data.keys().hasOnly([
+          'dimensions', 'frames', 'customBaseUsd', 'customPerM2Usd', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.dimensions is list && data.dimensions.size() >= 1 && data.dimensions.size() <= 20 &&
+        data.dimensions[0] is map &&
+        data.frames is list && data.frames.size() >= 1 && data.frames.size() <= 20 &&
+        data.frames[0] is map &&
+        data.customBaseUsd is number && data.customBaseUsd >= 0 && data.customBaseUsd <= 100000 &&
+        data.customPerM2Usd is number && data.customPerM2Usd >= 0 && data.customPerM2Usd <= 100000 &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 60)) &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidDeliveryConfig(data) {
+      return data.keys().hasAll(['defaultFeeUsd', 'freeOverUsd', 'zones', 'serverUpdatedAt']) &&
+        data.keys().hasOnly([
+          'defaultFeeUsd', 'freeOverUsd', 'zones', 'note', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.defaultFeeUsd is number && data.defaultFeeUsd >= 0 && data.defaultFeeUsd <= 100000 &&
+        data.freeOverUsd is number && data.freeOverUsd >= 0 && data.freeOverUsd <= 1000000 &&
+        data.zones is list && data.zones.size() <= 20 &&
+        (data.zones.size() == 0 || data.zones[0] is map) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 60)) &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidArtwork(data, artworkId) {
+      return data.keys().hasAll([
+          'id', 'title', 'clientCity', 'category', 'format', 'frame',
+          'dateLabel', 'visualStyle', 'customImageUrl', 'description',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'clientName', 'clientCity', 'category', 'format',
+          'frame', 'dateLabel', 'visualStyle', 'customImageUrl',
+          'description', 'testimonialQuote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == artworkId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.clientCity is string && data.clientCity.size() <= 100 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.format is string && data.format.size() >= 1 && data.format.size() <= 20 &&
+        data.frame is string && data.frame.size() >= 1 && data.frame.size() <= 40 &&
+        data.dateLabel is string && data.dateLabel.size() <= 60 &&
+        data.visualStyle is string && data.visualStyle.size() <= 40 &&
+        data.customImageUrl is string && data.customImageUrl.size() >= 1 && data.customImageUrl.size() <= 760000 &&
+        data.description is string && data.description.size() <= 1000 &&
+        (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 100)) &&
+        (!('testimonialQuote' in data) || (data.testimonialQuote is string && data.testimonialQuote.size() <= 600)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidVitrineItem(data, vitrineId) {
+      return data.keys().hasAll(['id', 'src', 'title', 'subtitle', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'src', 'title', 'subtitle', 'alt', 'mediaType', 'posterUrl', 'createdAt', 'updatedAt']) &&
+        data.id == vitrineId &&
+        data.src is string && data.src.size() >= 1 && data.src.size() <= 760000 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() <= 160 &&
+        (!('alt' in data) || (data.alt is string && data.alt.size() <= 200)) &&
+        (!('mediaType' in data) || data.mediaType in ['image', 'video']) &&
+        (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 760000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidVisitRecord(data, visitId) {
+      return data.keys().hasAll([
+          'id', 'visitorKey', 'isReturning', 'dayKey', 'monthKey',
+          'deviceType', 'sourceLabel', 'landingTab', 'language',
+          'createdAtLabel', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'visitorKey', 'isReturning', 'isOwnerDevice', 'dayKey', 'monthKey',
+          'deviceType', 'sourceLabel', 'landingTab', 'language',
+          'createdAtLabel', 'createdAt'
+        ]) &&
+        data.id == visitId &&
+        isValidId(data.visitorKey) &&
+        data.visitorKey.size() >= 8 &&
+        data.visitorKey.size() <= 64 &&
+        data.isReturning is bool &&
+        (!('isOwnerDevice' in data) || data.isOwnerDevice is bool) &&
+        data.dayKey is string && data.dayKey.size() == 10 &&
+        data.monthKey is string && data.monthKey.size() == 7 &&
+        data.deviceType in ['Mobile', 'Tablette', 'Ordinateur'] &&
+        data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 100 &&
+        data.landingTab is string && data.landingTab.size() >= 1 && data.landingTab.size() <= 40 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+        data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 60 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidClientUser(data, userId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'nom', 'prenom', 'adresseReelle', 'whatsapp',
+          'createdAtLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'uid', 'nom', 'prenom', 'adresseReelle', 'whatsapp',
+          'telegramUsername', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.uid == userId &&
+        data.nom is string && data.nom.size() >= 2 && data.nom.size() <= 100 &&
+        data.prenom is string && data.prenom.size() >= 2 && data.prenom.size() <= 100 &&
+        data.adresseReelle is string && data.adresseReelle.size() >= 5 && data.adresseReelle.size() <= 300 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 32 &&
+        data.createdAtLabel is string && data.createdAtLabel.size() <= 60 &&
+        (!('telegramUsername' in data) || (data.telegramUsername is string && data.telegramUsername.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOrderUserSnapshot(userObj) {
+      return userObj is map &&
+        userObj.keys().hasAll(['id', 'nom', 'prenom', 'adresseReelle', 'whatsapp', 'createdAt']) &&
+        userObj.keys().hasOnly(['id', 'uid', 'nom', 'prenom', 'adresseReelle', 'whatsapp', 'telegramUsername', 'createdAt']) &&
+        userObj.id is string && userObj.id.size() >= 1 && userObj.id.size() <= 128 &&
+        userObj.nom is string && userObj.nom.size() >= 2 && userObj.nom.size() <= 100 &&
+        userObj.prenom is string && userObj.prenom.size() >= 2 && userObj.prenom.size() <= 100 &&
+        userObj.adresseReelle is string && userObj.adresseReelle.size() >= 5 && userObj.adresseReelle.size() <= 300 &&
+        userObj.whatsapp is string && userObj.whatsapp.size() >= 8 && userObj.whatsapp.size() <= 32 &&
+        userObj.createdAt is string && userObj.createdAt.size() <= 60 &&
+        (!('uid' in userObj) || (userObj.uid is string && userObj.uid.size() <= 128)) &&
+        (!('telegramUsername' in userObj) || (userObj.telegramUsername is string && userObj.telegramUsername.size() <= 80));
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderNumber', 'ownerUid', 'createdAtLabel', 'estimatedDeliveryDate',
+          'hdVerifiedStatus', 'hdRecommendationNote', 'user', 'creationType',
+          'sizeCode', 'dimensionsLabel', 'frameId', 'frameName', 'quantity',
+          'unitPriceUsd', 'totalPriceUsd', 'sourceFileName', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'ownerUid', 'createdAtLabel', 'estimatedDeliveryDate',
+          'hdVerifiedStatus', 'hdRecommendationNote', 'user', 'creationType',
+          'colorStyle', 'customColorNote', 'sizeCode', 'customWidthMm',
+          'customHeightMm', 'dimensionsLabel', 'frameId', 'frameName', 'quantity',
+          'unitPriceUsd', 'deliveryFeeUsd', 'deliveryZoneName', 'totalPriceUsd',
+          'sourceFileName', 'sourceImageUrl',
+          'imageWidthPx', 'imageHeightPx', 'fileSizeBytes', 'requestedDeliveryDate',
+          'status', 'enRouteAt', 'enRouteChannel', 'enRouteMessage',
+          'deliveryInvoice', 'updatedAtLabel', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber == orderId &&
+        isValidId(data.ownerUid) &&
+        data.createdAtLabel is string && data.createdAtLabel.size() <= 60 &&
+        data.estimatedDeliveryDate is string && data.estimatedDeliveryDate.size() <= 80 &&
+        data.hdVerifiedStatus in ['optimal', 'attention', 'sample'] &&
+        data.hdRecommendationNote is string && data.hdRecommendationNote.size() <= 400 &&
+        isValidOrderUserSnapshot(data.user) &&
+        data.creationType is string && data.creationType.size() >= 1 && data.creationType.size() <= 80 &&
+        (!('colorStyle' in data) || (data.colorStyle is string && data.colorStyle.size() <= 40)) &&
+        (!('customColorNote' in data) || (data.customColorNote is string && data.customColorNote.size() <= 200)) &&
+        data.sizeCode is string && data.sizeCode.size() >= 1 && data.sizeCode.size() <= 20 &&
+        (!('customWidthMm' in data) || (data.customWidthMm is number && data.customWidthMm >= 20 && data.customWidthMm <= 5000)) &&
+        (!('customHeightMm' in data) || (data.customHeightMm is number && data.customHeightMm >= 20 && data.customHeightMm <= 5000)) &&
+        data.dimensionsLabel is string && data.dimensionsLabel.size() >= 1 && data.dimensionsLabel.size() <= 140 &&
+        data.frameId is string && data.frameId.size() >= 1 && data.frameId.size() <= 40 &&
+        data.frameName is string && data.frameName.size() >= 1 && data.frameName.size() <= 120 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 500 &&
+        data.unitPriceUsd is number && data.unitPriceUsd >= 0 && data.unitPriceUsd <= 100000 &&
+        (!('deliveryFeeUsd' in data) || (data.deliveryFeeUsd is number && data.deliveryFeeUsd >= 0 && data.deliveryFeeUsd <= 100000)) &&
+        (!('deliveryZoneName' in data) || (data.deliveryZoneName is string && data.deliveryZoneName.size() <= 120)) &&
+        data.totalPriceUsd is number && data.totalPriceUsd >= 0 && data.totalPriceUsd <= 5000000 &&
+        data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200 &&
+        (!('sourceImageUrl' in data) || (data.sourceImageUrl is string && data.sourceImageUrl.size() <= 700000)) &&
+        (!('imageWidthPx' in data) || (data.imageWidthPx is number && data.imageWidthPx >= 0 && data.imageWidthPx <= 50000)) &&
+        (!('imageHeightPx' in data) || (data.imageHeightPx is number && data.imageHeightPx >= 0 && data.imageHeightPx <= 50000)) &&
+        (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 200000000)) &&
+        (!('requestedDeliveryDate' in data) || (data.requestedDeliveryDate is string && data.requestedDeliveryDate.size() <= 60)) &&
+        data.status in ['En attente', 'En impression HD', 'En cours de livraison', 'En route pour livraison', 'Livré'] &&
+        (!('enRouteAt' in data) || (data.enRouteAt is string && data.enRouteAt.size() <= 80)) &&
+        (!('enRouteChannel' in data) || data.enRouteChannel in ['WhatsApp', 'Telegram']) &&
+        (!('enRouteMessage' in data) || (data.enRouteMessage is string && data.enRouteMessage.size() <= 1200)) &&
+        (!('deliveryInvoice' in data) || data.deliveryInvoice is map) &&
+        (!('updatedAtLabel' in data) || (data.updatedAtLabel is string && data.updatedAtLabel.size() <= 60)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // 1. Public Configuration Docs (contacts, pricing)
+    match /config/contacts {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidContacts(incoming());
+    }
+
+    match /config/pricing {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidPricing(incoming());
+    }
+
+    match /config/delivery {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidDeliveryConfig(incoming());
+    }
+
+    // 2. Public Gallery Artworks & Testimonials
+    match /artworks/{artworkId} {
+      allow get: if isValidId(artworkId);
+      allow list: if true;
+      allow create: if isValidId(artworkId) &&
+        isAdmin() &&
+        isValidArtwork(incoming(), artworkId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(artworkId) &&
+        isAdmin() &&
+        isValidArtwork(incoming(), artworkId) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(artworkId) && isAdmin();
+    }
+
+    // 2b. Public Hero Vitrine Showcase Photos (Admin-managed)
+    match /vitrine/{vitrineId} {
+      allow get: if isValidId(vitrineId);
+      allow list: if true;
+      allow create: if isValidId(vitrineId) &&
+        isAdmin() &&
+        isValidVitrineItem(incoming(), vitrineId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(vitrineId) &&
+        isAdmin() &&
+        isValidVitrineItem(incoming(), vitrineId) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(vitrineId) && isAdmin();
+    }
+
+    // 3. Private Client Profiles (Identified by 144-bit Phone+Name SHA-256 ID; list restricted to Admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isValidClientUser(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidClientUser(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt;
+
+      // 4. Client Orders under verified user document (Master Gate + Terminal State Lock)
+      match /orders/{orderId} {
+        allow get: if isValidId(userId) &&
+          isValidId(orderId) &&
+          (isAdmin() || exists(/databases/$(database)/documents/users/$(userId)));
+        allow list: if isValidId(userId) &&
+          (isAdmin() || exists(/databases/$(database)/documents/users/$(userId)));
+        allow create: if isValidId(userId) &&
+          isValidId(orderId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidOrder(incoming(), orderId) &&
+          incoming().ownerUid == userId &&
+          incoming().status == 'En attente' &&
+          incoming().createdAt == request.time &&
+          !('deliveryInvoice' in incoming()) &&
+          !('enRouteAt' in incoming()) &&
+          !('enRouteMessage' in incoming());
+        allow update: if isValidId(userId) &&
+          isValidId(orderId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidOrder(incoming(), orderId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              existing().ownerUid == userId &&
+              existing().status in ['En attente', 'En impression HD'] &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'creationType', 'colorStyle', 'customColorNote', 'sizeCode',
+                'customWidthMm', 'customHeightMm', 'dimensionsLabel', 'frameId',
+                'frameName', 'quantity', 'unitPriceUsd', 'deliveryFeeUsd',
+                'deliveryZoneName', 'totalPriceUsd',
+                'sourceFileName', 'sourceImageUrl', 'imageWidthPx', 'imageHeightPx',
+                'fileSizeBytes', 'requestedDeliveryDate', 'updatedAtLabel', 'notes',
+                'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) &&
+          isValidId(orderId) &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/users/$(userId)) &&
+              existing().ownerUid == userId &&
+              existing().status in ['En attente', 'En impression HD']
+            )
+          );
+      }
+    }
+
+    // 4b. Collection group & legacy top-level orders restricted strictly to Admin
+    match /{path=**}/orders/{orderId} {
+      allow get, list: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if isValidId(orderId) &&
+        isAdmin() &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 5. Admin Registry & Connection Probe
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 6. Anonymous Platform Visits (1 unique device ID per visit; read/manage strictly Admin)
+    match /visits/{visitId} {
+      allow get: if isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId) &&
+        isValidVisitRecord(incoming(), visitId) &&
+        (
+          isAdmin() ||
+          (
+            incoming().visitorKey == visitId &&
+            (!('isOwnerDevice' in incoming()) || incoming().isOwnerDevice == false)
+          )
+        ) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(visitId) &&
+        isAdmin() &&
+        isValidVisitRecord(incoming(), visitId) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(visitId) && isAdmin();
+    }
+  }
+}

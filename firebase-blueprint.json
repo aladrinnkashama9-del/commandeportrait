@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "ContactsConfig": {
+      "title": "ContactsConfig",
+      "description": "Coordonnées officielles et liens communautaires de PortAlad affichés publiquement.",
+      "type": "object",
+      "properties": {
+        "numero": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "siteInternet": { "type": "string", "maxLength": 300 },
+        "groupeLien": { "type": "string", "maxLength": 300 },
+        "groupePlateforme": { "type": "string", "enum": ["WhatsApp", "Telegram"] },
+        "chaineWhatsapp": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "maxLength": 60 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["numero", "email", "groupePlateforme", "serverUpdatedAt"]
+    },
+    "PricingConfig": {
+      "title": "PricingConfig",
+      "description": "Grille tarifaire des formats A1 à A7, dimensions personnalisées et types de cadres.",
+      "type": "object",
+      "properties": {
+        "dimensions": { "type": "array", "maxLength": 20 },
+        "frames": { "type": "array", "maxLength": 20 },
+        "customBaseUsd": { "type": "number" },
+        "customPerM2Usd": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 60 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dimensions", "frames", "customBaseUsd", "customPerM2Usd", "serverUpdatedAt"]
+    },
+    "DeliveryConfig": {
+      "title": "DeliveryConfig",
+      "description": "Configuration publique des frais de livraison (tarif standard, seuil de gratuité et zones/quartiers).",
+      "type": "object",
+      "properties": {
+        "defaultFeeUsd": { "type": "number" },
+        "freeOverUsd": { "type": "number" },
+        "zones": { "type": "array", "maxLength": 20 },
+        "note": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 60 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["defaultFeeUsd", "freeOverUsd", "zones", "serverUpdatedAt"]
+    },
+    "GalleryArtwork": {
+      "title": "GalleryArtwork",
+      "description": "Réalisation publiée par le propriétaire PortAlad sur la vitrine avec témoignage client facultatif.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "clientName": { "type": "string", "maxLength": 100 },
+        "clientCity": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "format": { "type": "string", "maxLength": 20 },
+        "frame": { "type": "string", "maxLength": 40 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "visualStyle": { "type": "string", "maxLength": 40 },
+        "customImageUrl": { "type": "string", "maxLength": 760000 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "testimonialQuote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "clientCity",
+        "category",
+        "format",
+        "frame",
+        "dateLabel",
+        "visualStyle",
+        "customImageUrl",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VitrinePortrait": {
+      "title": "VitrinePortrait",
+      "description": "Photo ou Short vidéo ajouté par le propriétaire sur la Vitrine Atelier PortAlad en page d'accueil.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "src": { "type": "string", "minLength": 1, "maxLength": 760000 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "alt": { "type": "string", "maxLength": 200 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "posterUrl": { "type": "string", "maxLength": 760000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "src", "title", "subtitle", "createdAt", "updatedAt"]
+    },
+    "PlatformVisit": {
+      "title": "PlatformVisit",
+      "description": "Enregistrement anonyme d'une visite sur la plateforme pour le suivi statistique du propriétaire.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitorKey": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isReturning": { "type": "boolean" },
+        "isOwnerDevice": { "type": "boolean" },
+        "dayKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7 },
+        "deviceType": { "type": "string", "enum": ["Mobile", "Tablette", "Ordinateur"] },
+        "sourceLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "landingTab": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "createdAtLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "visitorKey",
+        "isReturning",
+        "dayKey",
+        "monthKey",
+        "deviceType",
+        "sourceLabel",
+        "landingTab",
+        "language",
+        "createdAtLabel",
+        "createdAt"
+      ]
+    },
+    "ClientUser": {
+      "title": "ClientUser",
+      "description": "Profil client privé contenant les coordonnées de livraison et WhatsApp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nom": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "prenom": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "adresseReelle": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "telegramUsername": { "type": "string", "maxLength": 80 },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "nom",
+        "prenom",
+        "adresseReelle",
+        "whatsapp",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientOrder": {
+      "title": "ClientOrder",
+      "description": "Commande de portrait ou design avec suivi d'impression HD et de livraison.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "estimatedDeliveryDate": { "type": "string", "maxLength": 80 },
+        "hdVerifiedStatus": { "type": "string", "enum": ["optimal", "attention", "sample"] },
+        "hdRecommendationNote": { "type": "string", "maxLength": 400 },
+        "user": { "type": "object" },
+        "creationType": { "type": "string", "maxLength": 80 },
+        "colorStyle": { "type": "string", "maxLength": 40 },
+        "customColorNote": { "type": "string", "maxLength": 200 },
+        "sizeCode": { "type": "string", "maxLength": 20 },
+        "customWidthMm": { "type": "number" },
+        "customHeightMm": { "type": "number" },
+        "dimensionsLabel": { "type": "string", "maxLength": 140 },
+        "frameId": { "type": "string", "maxLength": 40 },
+        "frameName": { "type": "string", "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "unitPriceUsd": { "type": "number" },
+        "deliveryFeeUsd": { "type": "number" },
+        "deliveryZoneName": { "type": "string", "maxLength": 120 },
+        "totalPriceUsd": { "type": "number" },
+        "sourceFileName": { "type": "string", "maxLength": 200 },
+        "sourceImageUrl": { "type": "string", "maxLength": 700000 },
+        "imageWidthPx": { "type": "number" },
+        "imageHeightPx": { "type": "number" },
+        "fileSizeBytes": { "type": "number" },
+        "requestedDeliveryDate": { "type": "string", "maxLength": 60 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "En attente",
+            "En impression HD",
+            "En cours de livraison",
+            "En route pour livraison",
+            "Livré"
+          ]
+        },
+        "enRouteAt": { "type": "string", "maxLength": 80 },
+        "enRouteChannel": { "type": "string", "enum": ["WhatsApp", "Telegram"] },
+        "enRouteMessage": { "type": "string", "maxLength": 1200 },
+        "deliveryInvoice": { "type": "object" },
+        "updatedAtLabel": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "ownerUid",
+        "createdAtLabel",
+        "estimatedDeliveryDate",
+        "hdVerifiedStatus",
+        "hdRecommendationNote",
+        "user",
+        "creationType",
+        "sizeCode",
+        "dimensionsLabel",
+        "frameId",
+        "frameName",
+        "quantity",
+        "unitPriceUsd",
+        "totalPriceUsd",
+        "sourceFileName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Liste de contrôle d'accès administrateur.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/ContactsConfig" },
+      "description": "Documents publics de configuration de la plateforme (contacts, pricing et livraison)."
+    },
+    "/artworks/{artworkId}": {
+      "schema": { "$ref": "#/entities/GalleryArtwork" },
+      "description": "Réalisations de portraits et témoignages publiés sur la vitrine PortAlad."
+    },
+    "/vitrine/{vitrineId}": {
+      "schema": { "$ref": "#/entities/VitrinePortrait" },
+      "description": "Photos de présentation publiées par le propriétaire sur la Vitrine Atelier PortAlad."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ClientUser" },
+      "description": "Profils clients privés identifiés par empreinte cryptographique de leur numéro et nom."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ClientOrder" },
+      "description": "Commandes clients rattachées au profil utilisateur et accessibles au propriétaire via requête de groupe."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Documents d'administrateurs autorisés."
+    },
+    "/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/PlatformVisit" },
+      "description": "Journal anonyme des visites de la plateforme accessible uniquement au propriétaire."
+    }
+  }
+}

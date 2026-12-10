@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="pa-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b3fd6" />
+      <stop offset="55%" stop-color="#e82412" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#ffffff" />
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="url(#pa-grad)" stroke-width="20" />
+  <path
+    d="M152 346c0-44 48-68 104-68s104 24 104 68"
+    fill="none"
+    stroke="#0b3fd6"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="196" r="56" fill="none" stroke="url(#pa-grad)" stroke-width="24" />
+  <polygon
+    points="366,104 378,136 412,138 386,158 394,192 366,172 338,192 346,158 320,138 354,136"
+    fill="#e82412"
+  />
+</svg>

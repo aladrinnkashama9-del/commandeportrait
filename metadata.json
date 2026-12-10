@@ -1,0 +1,6 @@
+{
+  "name": "PortAlad",
+  "description": "Plateforme en ligne de commande de portraits, cadres photo, affiches et œuvres d'art sur mesure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
